@@ -1,0 +1,256 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Camera giám sát - GiamSatAtt{% endblock %}
+
+{% block extra_css %}
+<style>
+    .camera-container {
+        max-width: 800px;
+        margin: 0 auto;
+    }
+    
+    #stream {
+        width: 100%;
+        height: auto;
+        border: 2px solid #ddd;
+        border-radius: 8px;
+        background-color: #f0f0f0;
+    }
+    
+    .camera-controls {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        margin: 15px 0;
+    }
+    
+    .status-badge {
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 0.9rem;
+    }
+    
+    .status-online {
+        background-color: #d4edda;
+        color: #155724;
+    }
+    
+    .status-offline {
+        background-color: #f8d7da;
+        color: #721c24;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <h1>Camera giám sát</h1>
+    </div>
+</div>
+
+<div class="camera-container">
+    <div class="card">
+        <div class="card-body">
+            <div class="camera-controls">
+                <span class="status-badge status-online">
+                    <i class="fas fa-circle"></i> Đang phát trực tiếp
+                </span>
+            </div>
+            
+            
+            <div style="display:flex; gap:16px; align-items:flex-start;">
+                <div style="flex:1;">
+                    <img id="stream" src="/camera/stream/" alt="Camera stream" style="width:100%; border-radius:6px;"/>
+                </div>
+
+                <div style="width:360px;">
+                    <div class="mb-3">
+                        <form id="uploadForm" enctype="multipart/form-data">
+                            <label for="facesDb" class="form-label">Tải lên database face (.npz)</label>
+                            <input type="file" id="facesDb" name="faces_db" accept=".npz" class="form-control" />
+                            <button type="submit" class="btn btn-primary mt-2">Tải lên và nạp</button>
+                        </form>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="studentSelect" class="form-label">Chọn sinh viên để đăng ký khuôn mặt</label>
+                        <select id="studentSelect" class="form-select">
+                            <option value="">-- Chọn sinh viên --</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <strong>Trạng thái pipeline</strong>
+                        <div id="pipelineStatus" style="margin-top:6px; font-size:0.95rem; color:#333">Đang khởi tạo...</div>
+                    </div>
+
+                    <div>
+                        <strong>Danh sách nhận diện (click vào khuôn mặt trên ảnh để đăng ký)</strong>
+                        <table class="table table-sm table-bordered mt-2">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Name</th>
+                                    <th>name_conf</th>
+                                    <th>det_conf</th>
+                                    <th>eye</th>
+                                    <th>mouth</th>
+                                    <th>ear</th>
+                                    <th>mar</th>
+                                    <th>attention</th>
+                                    <th>behavior</th>
+                                    <th>alerts</th>
+                                </tr>
+                            </thead>
+                            <tbody id="statusTableBody"></tbody>
+                        </table>
+
+            <script>
+            const statusUrl = "{% url 'monitor:camera_status' %}";
+            const uploadUrl = "{% url 'monitor:upload_faces_db' %}";
+            const registerUrl = "{% url 'monitor:register_face' %}";
+            const getStudentsUrl = "{% url 'monitor:get_students' %}";
+            let latestStatus = null;
+            let selectedStudentId = null;
+
+            // Load student list on page load
+            async function loadStudents(){
+                try{
+                    const res = await fetch(getStudentsUrl);
+                    const j = await res.json();
+                    if(j.ok){
+                        const select = document.getElementById('studentSelect');
+                        const opts = j.students || [];
+                        opts.forEach(s => {
+                            const opt = document.createElement('option');
+                            opt.value = s.student_id;
+                            opt.textContent = `${s.name} (${s.class_name})`;
+                            select.appendChild(opt);
+                        });
+                    }
+                }catch(e){ console.error('Error loading students:', e); }
+            }
+            loadStudents();
+
+            document.getElementById('studentSelect').addEventListener('change', (ev)=>{
+                selectedStudentId = ev.target.value ? parseInt(ev.target.value) : null;
+            });
+
+            async function pollStatus(){
+                try{
+                    const res = await fetch(statusUrl);
+                    const j = await res.json();
+                    if(!j.ok){
+                        document.getElementById('pipelineStatus').innerText = 'Error: ' + (j.error||'unknown');
+                        return;
+                    }
+                    const s = j.status;
+                    latestStatus = s;
+                    document.getElementById('pipelineStatus').innerText = `running=${s.running} clients=${s.clients}`;
+                    const tbody = document.getElementById('statusTableBody');
+                    tbody.innerHTML = '';
+                    for(const f of (s.faces || [])){
+                        const tr = document.createElement('tr');
+                        const a = f.analysis || {};
+                        const eye = (a.eye_state && a.eye_state[0]) ? a.eye_state[0] : '';
+                        const mouth = (a.mouth_state && a.mouth_state[0]) ? a.mouth_state[0] : '';
+                        const ear = (typeof a.ear !== 'undefined') ? Number(a.ear).toFixed(3) : '';
+                        const mar = (typeof a.mar !== 'undefined') ? Number(a.mar).toFixed(3) : '';
+                        const attention = (typeof a.attention_score !== 'undefined') ? Number(a.attention_score).toFixed(1) : '';
+                        const beh = a.behavior ? (a.behavior.label ? `${a.behavior.label} ${a.behavior.conf?(''+a.behavior.conf):''}` : JSON.stringify(a.behavior)) : '';
+                        const alerts = a.alerts ? a.alerts.join('; ') : '';
+                        tr.innerHTML = `<td>${f.index}</td><td>${f.name}</td><td>${(f.name_conf||0).toFixed(2)}</td><td>${(f.det_conf||0).toFixed(2)}</td><td>${eye}</td><td>${mouth}</td><td>${ear}</td><td>${mar}</td><td>${attention}</td><td>${beh}</td><td>${alerts}</td>`;
+                        tbody.appendChild(tr);
+                    }
+                }catch(e){
+                    document.getElementById('pipelineStatus').innerText = 'Poll error';
+                }
+            }
+
+            setInterval(pollStatus, 1000);
+            pollStatus();
+
+            document.getElementById('uploadForm').addEventListener('submit', async (ev)=>{
+                ev.preventDefault();
+                const inp = document.getElementById('facesDb');
+                if(!inp.files.length){ alert('Chọn file .npz trước khi tải lên'); return; }
+                const fd = new FormData();
+                fd.append('faces_db', inp.files[0]);
+                try{
+                    const res = await fetch(uploadUrl, {method:'POST', body:fd});
+                    const j = await res.json();
+                    if(j.ok){
+                        alert('Uploaded and loaded: ' + j.path);
+                    }else{
+                        alert('Upload failed: ' + (j.error||'unknown'));
+                    }
+                }catch(e){
+                    alert('Upload error: ' + e);
+                }
+            });
+
+            // click-to-register handler on image
+            const img = document.getElementById('stream');
+            img.addEventListener('click', async (ev)=>{
+                try{
+                    if(!selectedStudentId){ alert('Vui lòng chọn sinh viên trước khi đăng ký khuôn mặt.'); return; }
+                    if(!latestStatus || !latestStatus.faces) { alert('No face data yet'); return; }
+                    const rect = img.getBoundingClientRect();
+                    const cx = ev.clientX - rect.left;
+                    const cy = ev.clientY - rect.top;
+                    const scaleX = (img.naturalWidth || 640) / img.clientWidth;
+                    const scaleY = (img.naturalHeight || 480) / img.clientHeight;
+                    const fx = Math.round(cx * scaleX);
+                    const fy = Math.round(cy * scaleY);
+                    let found = null;
+                    for(const f of latestStatus.faces){
+                        const b = f.box || f.bounding_box || [];
+                        if(b && b.length==4){
+                            if(fx >= b[0] && fx <= b[2] && fy >= b[1] && fy <= b[3]){ found = f; break; }
+                        }
+                    }
+                    if(!found){ alert('Không tìm thấy khuôn mặt tại vị trí bạn click.'); return; }
+                    
+                    const confirmed = confirm(`Đăng ký khuôn mặt này cho sinh viên ID ${selectedStudentId}?`);
+                    if(!confirmed) return;
+                    
+                    const fd2 = new FormData();
+                    fd2.append('index', found.index);
+                    fd2.append('student_id', selectedStudentId);
+                    const r = await fetch(registerUrl, {method:'POST', body: fd2});
+                    const jr = await r.json();
+                    if(jr.ok){ alert('Đăng ký thành công cho: ' + jr.name); }
+                    else { alert('Đăng ký thất bại: ' + (jr.error || 'unknown')); }
+                }catch(e){ alert('Error: ' + e); }
+            });
+            </script>
+
+            <div class="mt-3">
+                <p class="text-muted">
+                    <i class="fas fa-info-circle"></i> 
+                    Hình ảnh được cập nhật liên tục từ camera giám sát. 
+                    Hệ thống sẽ phân tích hành vi và mức độ chú ý của sinh viên.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="alert alert-info" role="alert">
+            <h5 class="alert-heading">
+                <i class="fas fa-camera"></i> Thông tin camera
+            </h5>
+            <ul class="mb-0">
+                <li>Độ phân giải: 640x480</li>
+                <li>Tốc độ khung hình: 30 FPS</li>
+                <li>Định dạng: MJPEG Stream</li>
+                <li>Kết nối: Trực tiếp từ webcam</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

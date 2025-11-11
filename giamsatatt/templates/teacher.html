@@ -1,0 +1,22 @@
+{% load static %}
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}Giám sát ATT{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body>
+  <header>
+    <nav>
+      <a href="{% url 'monitor:home' %}">Trang chủ</a> |
+      <a href="{% url 'monitor:student_list' %}">Học viên</a> |
+      <a href="{% url 'monitor:seasion_list' %}">Buổi học</a> |
+      <a href="{% url 'monitor:focus_record_create' %}">+ Chấm tập trung</a>
+       <a class="btn" href="{% url 'monitor:camera' %}" style="margin-left:12px;">Bắt đầu</a>
+    </nav>
+  </header>
+  <main>{% block content %}{% endblock %}</main>
+</body>
+</html>

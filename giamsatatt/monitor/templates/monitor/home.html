@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+
+{% block title %}Trang chủ - GiamSatAtt{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <h1>Chào mừng đến với GiamSatAtt</h1>
+        <p class="lead">Hệ thống giám sát chú ý học tập của sinh viên</p>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Card: Quản lý sinh viên -->
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">
+                    <i class="fas fa-users text-primary"></i> Quản lý sinh viên
+                </h5>
+                <p class="card-text">Xem danh sách và quản lý thông tin sinh viên.</p>
+                <a href="/students/" class="btn btn-primary btn-sm">
+                    <i class="fas fa-arrow-right"></i> Xem danh sách
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card: Buổi học -->
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">
+                    <i class="fas fa-calendar text-success"></i> Buổi học
+                </h5>
+                <p class="card-text">Xem và quản lý các buổi học của lớp.</p>
+                <a href="/seasions/" class="btn btn-success btn-sm">
+                    <i class="fas fa-arrow-right"></i> Xem buổi học
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card: Tạo bản ghi -->
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">
+                    <i class="fas fa-plus-circle text-info"></i> Tạo bản ghi
+                </h5>
+                <p class="card-text">Tạo bản ghi giám sát mới cho sinh viên.</p>
+                <a href="/focus-record/new/" class="btn btn-info btn-sm">
+                    <i class="fas fa-arrow-right"></i> Tạo mới
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card: Camera -->
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">
+                    <i class="fas fa-video text-danger"></i> Camera
+                </h5>
+                <p class="card-text">Xem trực tiếp stream camera giám sát.</p>
+                <a href="/camera/" class="btn btn-danger btn-sm">
+                    <i class="fas fa-arrow-right"></i> Mở camera
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card: Quản trị -->
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">
+                    <i class="fas fa-cog text-warning"></i> Quản trị
+                </h5>
+                <p class="card-text">Truy cập Django admin để quản lý toàn hệ thống.</p>
+                <a href="/admin/" class="btn btn-warning btn-sm">
+                    <i class="fas fa-arrow-right"></i> Vào admin
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card: Thống kê -->
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">
+                    <i class="fas fa-chart-bar text-secondary"></i> Thống kê
+                </h5>
+                <p class="card-text">Xem các báo cáo và thống kê chi tiết.</p>
+                <a href="#" class="btn btn-secondary btn-sm" disabled>
+                    <i class="fas fa-arrow-right"></i> Sắp có
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-5">
+    <div class="col-md-12">
+        <div class="alert alert-info" role="alert">
+            <h4 class="alert-heading">
+                <i class="fas fa-info-circle"></i> Thông tin hệ thống
+            </h4>
+            <p>
+                Hệ thống GiamSatAtt được thiết kế để theo dõi và phân tích mức độ chú ý của sinh viên 
+                trong quá trình học tập bằng cách sử dụng công nghệ thị giác máy tính (Computer Vision) 
+                và trí tuệ nhân tạo (AI).
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
