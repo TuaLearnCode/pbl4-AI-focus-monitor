@@ -1,1 +1,10 @@
-/STUDY_YOLOV8_v1
+
+# Python virtual environment
+.venv39/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.npz
+*.pt
+*.onnx
